@@ -1,0 +1,203 @@
+basePath: /
+definitions:
+  apierror.APIError:
+    properties:
+      code:
+        type: integer
+      message:
+        type: string
+    type: object
+  dto.LoginRequest:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    type: object
+  dto.RefreshRequest:
+    properties:
+      refresh_token:
+        type: string
+    type: object
+  dto.TokenResponse:
+    properties:
+      access_token:
+        type: string
+      refresh_token:
+        type: string
+      token_type:
+        type: string
+    type: object
+  handler.Chapter:
+    properties:
+      course_id:
+        example: 1
+        type: integer
+      id:
+        example: 1
+        type: integer
+      title:
+        example: Введение
+        type: string
+    type: object
+  handler.Course:
+    properties:
+      id:
+        example: 1
+        type: integer
+      title:
+        example: Go для начинающих
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: 'REST API для практики: аутентификация, курсы и главы.'
+  title: Praktika API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Принимает логин и пароль, возвращает JWT access token и refresh
+        token
+      parameters:
+      - description: Данные для входа
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.TokenResponse'
+        "400":
+          description: Некорректное тело запроса
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "401":
+          description: Неверный логин или пароль
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+      summary: Аутентификация пользователя
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Принимает refresh token, возвращает новую пару access + refresh
+        токенов
+      parameters:
+      - description: Refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RefreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.TokenResponse'
+        "400":
+          description: Некорректное тело запроса
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "401":
+          description: Невалидный или просроченный refresh token
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+      summary: Обновление токенов
+      tags:
+      - auth
+  /courses/{course_id}/chapters/{chapter_id}:
+    get:
+      description: Возвращает главу по ID курса и ID главы. Если курс или глава не
+        найдены — 404.
+      parameters:
+      - description: ID курса
+        in: path
+        name: course_id
+        required: true
+        type: integer
+      - description: ID главы
+        in: path
+        name: chapter_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.Chapter'
+        "400":
+          description: Некорректный ID
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "404":
+          description: Курс или глава не найдены
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+      summary: Получить главу курса
+      tags:
+      - courses
+  /courses/{id}:
+    get:
+      description: Возвращает информацию о курсе. Если курс не найден — 404.
+      parameters:
+      - description: ID курса
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.Course'
+        "400":
+          description: Некорректный ID
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "404":
+          description: Курс не найден
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/apierror.APIError'
+      summary: Получить курс по ID
+      tags:
+      - courses
+securityDefinitions:
+  BearerAuth:
+    description: 'Введите токен в формате: Bearer {token}'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
